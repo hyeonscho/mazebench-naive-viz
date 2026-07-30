@@ -103,7 +103,7 @@
   <div id="view3d">
     <div id="camhud">
       <button id="cammode">카메라: 에이전트 시점</button>
-      <span class="note">드래그=회전 · 휠=줌 (자유 시점으로 전환됨)</span>
+      <span class="note">드래그=둘러보기 · 휠=줌 · 턴을 넘기면 에이전트 시점으로 복귀</span>
     </div>
   </div>
   <div id="right">
@@ -239,7 +239,11 @@ renderer.domElement.addEventListener("wheel", (e) => {
 function syncAgentCam() {
   if (camMode !== "agent") return;
   const yaw = cur().yaw ?? 0;
-  target.az = yaw * Math.PI / 2;
+  // shortest-path rotation: rotate camera left should turn -90°, not +270°
+  const desired = yaw * Math.PI / 2;
+  const TAU = Math.PI * 2;
+  const delta = ((desired - cam.az) % TAU + TAU + Math.PI) % TAU - Math.PI;
+  target.az = cam.az + delta;
   target.tilt = PITCH_TILT;
   target.dist = 26;
 }
@@ -369,6 +373,8 @@ function setTurn(v) {
   t = Math.min(N, Math.max(0, v));
   slider.value = t;
   applyActors(cur());
+  // free mode is a per-turn inspection; stepping resumes the agent's camera
+  setCamMode("agent");
   syncAgentCam();
   renderPanels();
 }
